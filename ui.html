@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberOrg · 部门架构看板</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      color-scheme: dark light;
+    }
+    body {
+      margin: 0;
+      padding: 12px;
+      background: var(--color-background-primary, #0f172a);
+      color: var(--color-text-primary, #e2e8f0);
+      font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    @media (prefers-color-scheme: light) {
+      body:not([data-host-theme="dark"]) {
+        background: var(--color-background-primary, #f8fafc);
+        color: var(--color-text-primary, #0f172a);
+      }
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--color-border-primary, #334155);
+      margin-bottom: 12px;
+    }
+    .title { font-weight: 700; font-size: 15px; }
+    .sub { color: var(--color-text-secondary, #94a3b8); font-size: 12px; }
+    .btn, .input {
+      background: var(--color-background-secondary, #1e293b);
+      color: var(--color-text-primary, #e2e8f0);
+      border: 1px solid var(--color-border-primary, #334155);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .btn { cursor: pointer; }
+    .btn:hover { border-color: var(--color-ring-primary, #38bdf8); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      border: 1px solid var(--color-border-primary, #334155);
+      background: var(--color-background-secondary, #1e293b);
+    }
+    .badge.ok { color: var(--color-text-success, #34d399); border-color: var(--color-border-success, #065f46); }
+    .badge.warn { color: var(--color-text-warning, #fbbf24); border-color: var(--color-border-warning, #78350f); }
+    .badge.working { color: var(--color-text-info, #38bdf8); border-color: var(--color-border-info, #0369a1); }
+    .badge.blocked { color: var(--color-text-danger, #f87171); border-color: var(--color-border-danger, #7f1d1d); }
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 720px) {
+      .layout { grid-template-columns: 1.25fr 1fr; align-items: start; }
+    }
+    .layer {
+      background: var(--color-background-secondary, #1e293b);
+      border: 1px solid var(--color-border-primary, #334155);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+    .layer-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--color-text-secondary, #94a3b8);
+      margin-bottom: 8px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 8px;
+    }
+    .card {
+      background: var(--color-background-primary, #0f172a);
+      border: 1px solid var(--color-border-primary, #334155);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .card:hover { border-color: var(--color-ring-primary, #38bdf8); }
+    .card.active {
+      border-color: var(--color-ring-primary, #38bdf8);
+      box-shadow: 0 0 0 1px var(--color-ring-primary, #38bdf8);
+    }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 4px; }
+    .card-name { font-weight: 600; font-size: 12.5px; }
+    .card-summary { color: var(--color-text-secondary, #94a3b8); font-size: 11.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .panel {
+      background: var(--color-background-secondary, #1e293b);
+      border: 1px solid var(--color-border-primary, #334155);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .section { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--color-border-primary, #334155); }
+    .sec-title { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    pre {
+      margin: 0;
+      padding: 8px;
+      border-radius: 6px;
+      background: var(--color-background-primary, #0f172a);
+      border: 1px solid var(--color-border-primary, #334155);
+      font-size: 11.5px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <div class="row" style="gap:8px;">
+        <div class="title" id="projTitle">CyberOrg 部门架构看板</div>
+        <select id="projectSelect" class="btn" onchange="switchProject(this.value)" style="display:none; max-width:220px;"></select>
+      </div>
+      <div class="sub" id="projSub">等待连接数据...</div>
+    </div>
+    <div class="row">
+      <span id="liveBadge" class="badge ok">● 实时同步中</span>
+      <span id="healthBadge" class="badge">检查中...</span>
+      <button class="btn" onclick="toggleLiveSync()" id="liveBtn">暂停同步</button>
+      <button class="btn" onclick="refreshBoard()">🔄 立即刷新</button>
+    </div>
+  </div>
+
+  <div id="healthIssues" class="layer" style="display:none;"></div>
+
+  <div class="layout">
+    <div id="treeCol"></div>
+    <div class="panel" id="detailCol">
+      <div class="sub">点击左侧任意部门查看边界文件、暴露契约与最新开发/Debug日志。</div>
+    </div>
+  </div>
+
+  <script>
+    const IS_MCP_APP = (window.parent !== window);
+    let rpcId = 1;
+    const pending = new Map();
+    let boardState = null;
+    let selectedDeptId = null;
+    let lastStamp = '';
+    let liveSyncEnabled = true;
+    let pollTimer = null;
+    let pollingInFlight = false;
+
+    function sendNotification(method, params) {
+      if (!IS_MCP_APP) return;
+      window.parent.postMessage({ jsonrpc: '2.0', method, params }, '*');
+    }
+
+    function sendRequest(method, params) {
+      const id = rpcId++;
+      return new Promise((resolve, reject) => {
+        pending.set(id, { resolve, reject });
+        window.parent.postMessage({ jsonrpc: '2.0', id, method, params }, '*');
+      });
+    }
+
+    function applyHostCtx(ctx) {
+      if (!ctx) return;
+      if (ctx.theme) {
+        document.body.setAttribute('data-host-theme', ctx.theme);
+      }
+      if (ctx.styles && ctx.styles.variables) {
+        const root = document.documentElement;
+        for (const [k, v] of Object.entries(ctx.styles.variables)) {
+          root.style.setProperty(k, v);
+        }
+      }
+    }
+
+    if (IS_MCP_APP) {
+      window.addEventListener('message', (ev) => {
+        const msg = ev.data;
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.id !== undefined && msg.method) {
+          window.parent.postMessage({ jsonrpc: '2.0', id: msg.id, result: {} }, '*');
+          return;
+        }
+        if (msg.id !== undefined && pending.has(msg.id)) {
+          const { resolve, reject } = pending.get(msg.id);
+          pending.delete(msg.id);
+          if (msg.error) reject(msg.error);
+          else resolve(msg.result);
+          return;
+        }
+        if (msg.method === 'ui/notifications/tool-result') {
+          const sc = msg.params && msg.params.structuredContent;
+          if (sc) applyBoardState(sc);
+        } else if (msg.method === 'ui/notifications/host-context-changed') {
+          applyHostCtx(msg.params);
+        }
+      });
+    }
+
+    async function callAppTool(name, args) {
+      if (IS_MCP_APP) {
+        const res = await sendRequest('tools/call', { name, arguments: args || {} });
+        return res && res.structuredContent ? res.structuredContent : res;
+      }
+      const resp = await fetch('/api/tool', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, arguments: args || {} })
+      });
+      const data = await resp.json();
+      if (!resp.ok || data.isError) throw new Error(data.error || 'Tool call failed');
+      return data.structuredContent || data;
+    }
+
+    function applyBoardState(sc) {
+      if (sc.board) sc = sc.board;
+      const prevPath = boardState ? boardState.projectPath : null;
+      boardState = sc;
+      if (prevPath !== sc.projectPath) {
+        selectedDeptId = (sc.departments && sc.departments.length) ? sc.departments[0].id : null;
+      } else if (!selectedDeptId && sc.departments && sc.departments.length) {
+        selectedDeptId = sc.departments[0].id;
+      }
+      renderBoard();
+      if (selectedDeptId) loadDeptDetail(selectedDeptId);
+    }
+
+    async function switchProject(projectPath) {
+      if (!projectPath || !projectPath.trim()) return;
+      lastStamp = '';
+      try {
+        const res = await callAppTool('app_switch_project', { projectPath: projectPath.trim() });
+        if (res && res.stamp) lastStamp = res.stamp;
+        if (res && res.board) applyBoardState(res.board);
+      } catch (e) {
+        alert('加载项目失败：' + (e.message || e));
+      }
+    }
+
+    async function refreshBoard() {
+      const sc = await callAppTool('app_get_board_state', {
+        projectPath: boardState && boardState.projectPath ? boardState.projectPath : undefined
+      });
+      if (sc) applyBoardState(sc);
+    }
+
+    async function toggleDeptStatus(deptId, status) {
+      const sc = await callAppTool('app_set_dept_status', {
+        deptId,
+        status,
+        projectPath: boardState && boardState.projectPath ? boardState.projectPath : undefined
+      });
+      if (sc) applyBoardState(sc);
+    }
+
+    async function loadDeptDetail(deptId) {
+      selectedDeptId = deptId;
+      renderBoard();
+      try {
+        const detail = await callAppTool('app_get_dept_detail', {
+          deptId,
+          projectPath: boardState && boardState.projectPath ? boardState.projectPath : undefined
+        });
+        renderDetail(detail);
+      } catch (e) {
+        const dept = (boardState.departments || []).find(d => d.id === deptId);
+        if (dept) renderDetail({ department: dept, docText: '', logText: '' });
+      }
+    }
+
+    function statusBadge(st) {
+      if (st === 'working') return '<span class="badge working">● 开发中</span>';
+      if (st === 'blocked') return '<span class="badge blocked">● 阻塞</span>';
+      return '<span class="badge">○ 空闲</span>';
+    }
+
+    function renderBoard() {
+      if (!boardState) return;
+      const sel = document.getElementById('projectSelect');
+      const projs = boardState.projects || [];
+      if (sel && projs.length > 0) {
+        sel.style.display = 'inline-block';
+        const curLower = (boardState.projectPath || '').toLowerCase();
+        sel.innerHTML = projs.map(p =>
+          `<option value="${p.path.replace(/"/g, '&quot;')}" ${p.path.toLowerCase() === curLower ? 'selected' : ''}>${p.name}</option>`
+        ).join('');
+      } else if (sel) {
+        sel.style.display = 'none';
+      }
+
+      if (boardState.initialized === false) {
+        document.getElementById('projTitle').textContent = `${boardState.projectName || 'CyberOrg'} · 尚未建制`;
+        document.getElementById('projSub').textContent = boardState.projectPath || '暂未绑定项目';
+        document.getElementById('healthBadge').className = 'badge warn';
+        document.getElementById('healthBadge').textContent = '未初始化';
+        document.getElementById('healthIssues').style.display = 'none';
+        document.getElementById('treeCol').innerHTML = `
+          <div class="layer">
+            <div class="layer-title">欢迎使用 CyberOrg</div>
+            <div class="sub" style="margin-bottom:10px;">
+              当前项目还没有 <code>PROJECT_MODULES.json</code>。你可以在对话里对 Agent 说：
+              <strong>「用 org-bootstrap 帮我规划这个项目的部门架构」</strong>，或直接输入一个已建制项目的本地路径：
+            </div>
+            <div class="row">
+              <input id="manualPathInput" class="input" style="flex:1; min-width:220px;" placeholder="粘贴项目绝对路径，如 /path/to/my-project" />
+              <button class="btn" onclick="switchProject(document.getElementById('manualPathInput').value)">加载项目</button>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const depts = boardState.departments || [];
+      const h = boardState.boundaryHealth || {};
+      document.getElementById('projTitle').textContent = `${boardState.projectName || '项目'} · 部门架构看板`;
+      const workingCount = depts.filter(d => d.status === 'working').length;
+      document.getElementById('projSub').textContent =
+        `共 ${depts.length} 个部门 · 开发中 ${workingCount} 个 · 已扫描 ${h.scannedCount || 0} 个源码文件`;
+
+      const hb = document.getElementById('healthBadge');
+      if (h.ok) {
+        hb.className = 'badge ok';
+        hb.textContent = '✓ 边界健康 (0 冲突 / 0 未映射)';
+      } else {
+        hb.className = 'badge warn';
+        hb.textContent = `⚠ 冲突 ${(h.conflicts||[]).length} / 未映射 ${(h.unmapped||[]).length} / 缺文档 ${(h.missingDocs||[]).length}`;
+      }
+
+      const issueBox = document.getElementById('healthIssues');
+      if (!h.ok) {
+        const lines = [];
+        (h.conflicts || []).forEach(c => lines.push(`冲突: ${c.file} -> ${c.owners.join(', ')}`));
+        (h.unmapped || []).slice(0, 10).forEach(u => lines.push(`未映射新文件: ${u}`));
+        (h.missingDocs || []).forEach(m => lines.push(`缺文档: [${m.dept}] ${m.path}`));
+        issueBox.style.display = 'block';
+        issueBox.innerHTML = `<div class="layer-title">⚠ 边界漂移告警（请运行 org-reorg 或分配归属）</div><pre>${lines.join('\n')}</pre>`;
+      } else {
+        issueBox.style.display = 'none';
+      }
+
+      const layers = (boardState.layers && boardState.layers.length)
+        ? boardState.layers.map(l => ({ key: l.id, label: l.name }))
+        : Array.from(new Set(depts.map(d => d.layer || 'default'))).map(k => ({ key: k, label: k }));
+
+      document.getElementById('treeCol').innerHTML = layers.map(l => {
+        const items = depts.filter(d => (d.layer || 'default') === l.key);
+        if (!items.length) return '';
+        return `
+          <div class="layer">
+            <div class="layer-title">${l.label}</div>
+            <div class="grid">
+              ${items.map(d => `
+                <div class="card ${d.id === selectedDeptId ? 'active' : ''}" onclick="loadDeptDetail('${d.id}')">
+                  <div class="card-head">
+                    <div class="card-name">${d.name}</div>
+                    ${statusBadge(d.status)}
+                  </div>
+                  <div class="card-summary">${d.summary || ''}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderDetail(detail) {
+      const d = detail.department;
+      if (!d) return;
+      document.getElementById('detailCol').innerHTML = `
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <div class="title">${d.name}</div>
+            <div class="sub">ID: <code>${d.id}</code> · 负责人: ${d.owner || '未指派'}</div>
+          </div>
+          <div class="row">
+            <button class="btn" onclick="toggleDeptStatus('${d.id}','working')">标为开发中</button>
+            <button class="btn" onclick="toggleDeptStatus('${d.id}','idle')">标为空闲</button>
+          </div>
+        </div>
+        <div class="section">
+          <div class="sec-title">核心职责</div>
+          <div class="sub">${d.summary || ''}</div>
+        </div>
+        <div class="section">
+          <div class="sec-title">暴露契约 / 依赖上游</div>
+          <div class="sub">暴露：${(d.exposes || []).join('、') || '无'}</div>
+          <div class="sub">依赖：${(d.consumes || []).join('、') || '无'}</div>
+        </div>
+        <div class="section">
+          <div class="sec-title">归属文件范围 (${(d.files || []).length} 项)</div>
+          <pre>${(d.files || []).join('\n')}</pre>
+        </div>
+        <div class="section">
+          <div class="sec-title">最新开发与排坑日志</div>
+          <pre>${detail.logText || '暂无日志'}</pre>
+        </div>
+      `;
+    }
+
+    function toggleLiveSync() {
+      liveSyncEnabled = !liveSyncEnabled;
+      const badge = document.getElementById('liveBadge');
+      const btn = document.getElementById('liveBtn');
+      if (liveSyncEnabled) {
+        badge.className = 'badge ok';
+        badge.textContent = '● 实时同步中';
+        btn.textContent = '暂停同步';
+        pollOnce();
+      } else {
+        badge.className = 'badge';
+        badge.textContent = '○ 已暂停同步';
+        btn.textContent = '恢复同步';
+      }
+    }
+
+    function formatTime() {
+      return new Date().toTimeString().slice(0, 8);
+    }
+
+    async function pollOnce() {
+      if (!liveSyncEnabled || pollingInFlight || document.visibilityState === 'hidden') return;
+      pollingInFlight = true;
+      try {
+        const res = await callAppTool('app_poll_board', {
+          lastStamp,
+          projectPath: boardState && boardState.projectPath ? boardState.projectPath : undefined
+        });
+        if (res && res.stamp) lastStamp = res.stamp;
+        if (res && res.changed && res.board) {
+          applyBoardState(res.board);
+        }
+        const badge = document.getElementById('liveBadge');
+        if (liveSyncEnabled && badge) {
+          badge.className = 'badge ok';
+          badge.textContent = `● 实时同步 ${formatTime()}`;
+        }
+      } catch (e) {
+        const badge = document.getElementById('liveBadge');
+        if (badge) {
+          badge.className = 'badge warn';
+          badge.textContent = '⚠ 同步重连中';
+        }
+      } finally {
+        pollingInFlight = false;
+      }
+    }
+
+    (async function init() {
+      if (IS_MCP_APP) {
+        try {
+          const res = await sendRequest('ui/initialize', {
+            protocolVersion: '2026-01-26',
+            appInfo: { name: 'CyberOrg Board', version: '1.2.0' },
+            appCapabilities: {}
+          });
+          if (res && res.hostContext) applyHostCtx(res.hostContext);
+          sendNotification('ui/notifications/initialized', {});
+        } catch (e) {
+          try {
+            const res2 = await sendRequest('ui/initialize', {
+              protocolVersion: '2025-11-21',
+              appInfo: { name: 'CyberOrg Board', version: '1.2.0' },
+              appCapabilities: {}
+            });
+            if (res2 && res2.hostContext) applyHostCtx(res2.hostContext);
+            sendNotification('ui/notifications/initialized', {});
+          } catch (_) {}
+        }
+      }
+      try { await refreshBoard(); } catch (_) {}
+      pollTimer = setInterval(pollOnce, 1800);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') pollOnce();
+      });
+    })();
+  </script>
+</body>
+</html>

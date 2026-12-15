@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberOrg · 端到端实战演练（TaskFlow 案例）</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --purple: #a78bfa;
+      --green: #34d399;
+      --amber: #fbbf24;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: 22px; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .stepper {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .step-btn {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .step-btn:hover { color: var(--text); border-color: var(--blue); }
+    .step-btn.active {
+      background: #172554;
+      color: #fff;
+      border-color: var(--blue);
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    @media (min-width: 860px) {
+      .grid { grid-template-columns: 1.2fr 1fr; align-items: start; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-right: 6px;
+    }
+    .badge.ok { color: var(--green); border-color: #065f46; }
+    .badge.working { color: var(--blue); border-color: #0369a1; }
+    .badge.warn { color: var(--amber); border-color: #78350f; }
+    .badge.red { color: var(--red); border-color: #7f1d1d; }
+    .dept-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .dept {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      transition: all 0.2s ease;
+    }
+    .dept.dim { opacity: 0.3; }
+    .dept.hi-work { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+    .dept.hi-warn { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber); }
+    .dept.hi-ok { border-color: var(--green); }
+    .dept-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+    .dept-files { color: var(--muted); font-size: 11.5px; margin-top: 4px; font-family: ui-monospace, Consolas, monospace; }
+    pre {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      margin: 10px 0 0;
+      color: #cbd5e1;
+    }
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .nav-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .nav-btn:hover { border-color: var(--blue); }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #cbd5e1; }
+    li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>CyberOrg · 端到端实战案例演练（TaskFlow 全栈项目）</h1>
+      <div class="sub">点击下方 6 个阶段，亲眼看一个项目如何从「探测目录 → 划分部门 → 跨部门需求拆单 → 边界漂移拦截 → QA 验收卸磨杀驴」完整闭环</div>
+    </header>
+
+    <div class="stepper" id="stepper"></div>
+
+    <div class="grid">
+      <!-- Left: Simulated Live Board -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <strong style="font-size:15px;">TaskFlow · 模拟实时看板状态</strong>
+            <div class="sub" id="boardSub"></div>
+          </div>
+          <span id="boardHealth" class="badge"></span>
+        </div>
+        <div id="boardVisual"></div>
+      </div>
+
+      <!-- Right: Step Narrative + Terminal/Tool Output -->
+      <div class="card">
+        <div id="stepContent"></div>
+        <div class="nav-row">
+          <button class="nav-btn" id="prevBtn" onclick="goStep(cur - 1)">← 上一步</button>
+          <button class="nav-btn" id="nextBtn" onclick="goStep(cur + 1)">下一步 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEPTS = [
+      { id: 'pmo', name: '架构总控部 (pmo)', files: 'AGENTS.md, docs/rfcs/**' },
+      { id: 'qa', name: '测试与验收部 (qa)', files: 'backend/tests/**' },
+      { id: 'storage', name: '数据存储部 (storage)', files: 'db.py, models.py, config.py' },
+      { id: 'bus', name: '接口与协议部 (bus)', files: 'main.py, schemas.py, api.ts, ui.tsx' },
+      { id: 'notify', name: '通知与导出中台 (notify)', files: 'mailer.py, export_pdf.py' },
+      { id: 'auth', name: '用户认证部 (auth)', files: 'auth.py, LoginPage.tsx' },
+      { id: 'board', name: '任务看板部 (board)', files: 'tasks.py, BoardPage.tsx' },
+      { id: 'reports', name: '报表统计部 (reports)', files: 'reports.py, ReportsPage.tsx' }
+    ];
+
+    const STEPS = [
+      {
+        label: '1. 探测项目文件夹',
+        healthText: '尚未建制',
+        healthClass: 'warn',
+        boardSub: '仅轻量扫描目录骨架与清单，绝不通读业务代码',
+        mode: 'skeleton',
+        title: '第一幕：scan_project_skeleton 探测存量项目',
+        prompt: '用户：「用 org-bootstrap 扫描当前项目，帮我规划一下部门架构。」',
+        points: [
+          'Agent 调用 scan_project_skeleton，1 秒拿到 14 个文件的目录分布与 3 个清单（README.md / pyproject.toml / package.json）。',
+          '只读清单与入口，不读任何具体业务代码，上下文占用极低。',
+          '归纳出 3 层 8 部门草案，呈现给用户确认。'
+        ],
+        code: `> scan_project_skeleton(projectPath="/projects/TaskFlow")
+扫描完成（已有代码项目）：发现 5 个目录、3 个清单文件
+manifests: ["README.md", "backend/pyproject.toml", "frontend/package.json"]`
+      },
+      {
+        label: '2. 确认并一键建制',
+        healthText: '✓ 边界健康 (0 冲突 / 0 未映射)',
+        healthClass: 'ok',
+        boardSub: '共 8 个部门 · 开发中 0 个 · 已扫描 14 个源码文件',
+        statuses: {},
+        active: [],
+        title: '第二幕：用户确认 → init_org_ledger 一键落盘',
+        prompt: '用户：「把 notify 和 reports 分开我赞成，确认建制吧。」',
+        points: [
+          '自动生成 PROJECT_MODULES.json、AGENTS.md、.agents/rules/project-architecture.md。',
+          '自动为 8 个部门生成独立边界卡（docs/departments/*.md）与日志本（docs/logs/*.md）。',
+          '自动运行 check_boundaries，确认 14 个源码文件 100% 唯一归属。'
+        ],
+        code: `> init_org_ledger(projectName="TaskFlow", departments=[8个部门])
+已为「TaskFlow」初始化 8 个部门！边界检查: 通过 (14 文件 / 0 冲突 / 0 未映射)`
+      },
+      {
+        label: '3. 跨部门需求分诊 + RFC',
+        healthText: '🔴 红灯：跨 4 部门 + QA',
+        healthClass: 'red',
+        boardSub: '总控落盘 1 页纸 RFC 契约，并请示用户同意拉起专员',
+        statuses: { pmo: 'working' },
+        active: ['pmo', 'storage', 'notify', 'bus', 'reports', 'qa'],
+        title: '第三幕：前台三档分诊 → 写 RFC → 审批门控 1',
+        prompt: '用户：「报表页加一键导出周报 PDF，并支持每周五自动发邮件寄给自己。」',
+        points: [
+          '前台判定为 🔴 红灯（涉及 storage 建表 + notify 生成PDF/发信 + bus 加接口 + reports 改页面）。',
+          'PMO 不写业务代码，在 docs/rfcs/20261214-weekly-pdf-report.md 钉死表结构与 API 类型。',
+          '✋ 审批门控 1：列出拟拉起名单 @storage、@notify、@bus、@reports、@qa，等用户回复「同意」才拉人！'
+        ],
+        code: `【RFC 契约摘要】
+1. storage: 新增 report_subscriptions 表
+2. notify : 暴露 render_weekly_pdf() / send_report_email()
+3. bus    : 新增 POST /api/reports/export-pdf & PUT /api/reports/subscription
+4. reports: 报表页挂载导出按钮与周五订阅开关`
+      },
+      {
+        label: '4. 分阶段隔离施工',
+        healthText: '⚡ 实时同步中 (3 个部门施工中)',
+        healthClass: 'working',
+        boardSub: '中台先铺路 → 业务部并行施工，互不读取对方业务代码',
+        statuses: { storage: 'working', notify: 'working', bus: 'working', reports: 'idle' },
+        active: ['storage', 'notify', 'bus', 'reports'],
+        title: '第四幕：一部门一专员，上下文彻底隔离',
+        prompt: '用户：「同意拉人，开始吧！」',
+        points: [
+          '阶段 1：@storage、@notify、@bus 按 RFC 把表结构、PDF/邮件函数、前后端类型钉死。',
+          '阶段 2：@reports 只读 RFC + 自己的 reports.md，调用 api.ts 完成界面，完全不用加载 auth 或 board 的代码！',
+          '看板每 1.8 秒自动同步，哪些部门正在干活一目了然。'
+        ],
+        code: `> set_dept_status(deptId="notify", status="working", owner="PDF与邮件发送")
+> set_dept_status(deptId="reports", status="working", owner="报表导出与订阅UI")
+（auth 与 board 部门全程未被加载进任何上下文，零污染！）`
+      },
+      {
+        label: '5. 边界漂移自动拦截',
+        healthText: '⚠ 边界告警：未映射新文件 (1)',
+        healthClass: 'warn',
+        boardSub: 'check_boundaries 抓到 notify 新建但未登记的文件',
+        statuses: { qa: 'working', notify: 'warn' },
+        active: ['qa', 'notify'],
+        title: '第五幕：代码级边界门禁拦截漏网文件',
+        prompt: '插曲：@notify 施工时新建了 pdf_templates.py，忘了写进归属清单。',
+        points: [
+          '@qa 运行 check_boundaries 立刻红灯告警：未映射新文件 backend/app/services/pdf_templates.py。',
+          '总控调用 reorg_dept(action="update", deptId="notify") 将其登记并记录 CHANGELOG.md。',
+          '复检通过，彻底杜绝“三不管代码”。'
+        ],
+        code: `> check_boundaries()
+⚠ 未映射新文件 (1): backend/app/services/pdf_templates.py
+
+> reorg_dept(action="update", deptId="notify", files=[..., "pdf_templates.py"])
+✓ 复检通过: 15 文件 / 0 冲突 / 0 未映射`
+      },
+      {
+        label: '6. QA 验收 + 卸磨杀驴',
+        healthText: '✓ 边界健康 · 全部测试通过',
+        healthClass: 'ok',
+        boardSub: '全员写完排坑日志标回 idle，经用户同意裁撤全部临时专员',
+        statuses: {},
+        active: ['pmo', 'qa', 'storage', 'notify', 'bus', 'reports'],
+        okAll: true,
+        title: '第六幕：全量验收 → 沉淀日志 → 审批门控 2（卸磨杀驴）',
+        prompt: '总控：「测试与边界检查全绿，日志已落盘。是否同意裁撤 5 名临时专员？」→ 用户：「同意」',
+        points: [
+          '合入所有 share 副本改动，确认 pytest + npm run build + check_boundaries 全绿。',
+          '每个出场部门调用 append_dept_log 留下 3 行排坑经验（如 PDF 中文字体配置），看板全部标回 idle。',
+          '✋ 审批门控 2：用户同意后自动 kill 所有临时专员——人走茶凉，经验留在仓库文档里！'
+        ],
+        code: `> append_dept_log(deptId="notify", title="周报PDF与邮件",
+    changes="新增 render_weekly_pdf 与周五定时发信",
+    pitfall="PDF 需指定系统 CJK 字体避免中文方块乱码",
+    verified="pytest 42 passed + check_boundaries OK")
+> swarm(action="kill") -> 5 名临时专员已清理`
+      }
+    ];
+
+    let cur = 0;
+
+    function render() {
+      const s = STEPS[cur];
+      document.getElementById('stepper').innerHTML = STEPS.map((st, idx) =>
+        `<button class="step-btn ${idx === cur ? 'active' : ''}" onclick="goStep(${idx})">${st.label}</button>`
+      ).join('');
+
+      document.getElementById('boardSub').textContent = s.boardSub;
+      const hb = document.getElementById('boardHealth');
+      hb.className = `badge ${s.healthClass}`;
+      hb.textContent = s.healthText;
+
+      const bv = document.getElementById('boardVisual');
+      if (s.mode === 'skeleton') {
+        bv.innerHTML = `
+          <pre style="margin-top:12px;">TaskFlow/
+├── README.md                 ← 只读清单
+├── backend/
+│   ├── pyproject.toml        ← 只读清单
+│   └── app/
+│       ├── db.py, models.py, config.py
+│       ├── main.py, schemas.py
+│       ├── routers/ (auth.py, tasks.py, reports.py)
+│       └── services/ (mailer.py, export_pdf.py)
+└── frontend/
+    ├── package.json          ← 只读清单
+    └── src/
+        ├── api.ts, App.tsx, components/ui.tsx
+        └── pages/ (LoginPage, BoardPage, ReportsPage)</pre>`;
+      } else {
+        const activeSet = s.active && s.active.length ? new Set(s.active) : null;
+        bv.innerHTML = `<div class="dept-grid">${DEPTS.map(d => {
+          const st = (s.statuses && s.statuses[d.id]) || 'idle';
+          const dim = activeSet && !activeSet.has(d.id);
+          let cls = '';
+          let tag = '<span class="badge">○ 空闲</span>';
+          if (st === 'working') { cls = 'hi-work'; tag = '<span class="badge working">● 开发中</span>'; }
+          else if (st === 'warn') { cls = 'hi-warn'; tag = '<span class="badge warn">⚠ 漏网文件</span>'; }
+          else if (s.okAll && activeSet && activeSet.has(d.id)) { cls = 'hi-ok'; tag = '<span class="badge ok">✓ 已交活写日志</span>'; }
+          return `
+            <div class="dept ${cls} ${dim ? 'dim' : ''}">
+              <div class="dept-head"><span>${d.name}</span>${tag}</div>
+              <div class="dept-files">${d.files}</div>
+            </div>`;
+        }).join('')}</div>`;
+      }
+
+      document.getElementById('stepContent').innerHTML = `
+        <h2 style="margin:0 0 8px; font-size:16px;">${s.title}</h2>
+        <div style="background:#172554; border:1px solid #1d4ed8; border-radius:8px; padding:9px 12px; font-size:12.5px; color:#dbeafe;">
+          ${s.prompt}
+        </div>
+        <ul>${s.points.map(p => `<li>${p}</li>`).join('')}</ul>
+        <pre>${s.code}</pre>
+      `;
+
+      document.getElementById('prevBtn').disabled = (cur === 0);
+      document.getElementById('nextBtn').disabled = (cur === STEPS.length - 1);
+    }
+
+    function goStep(idx) {
+      if (idx < 0 || idx >= STEPS.length) return;
+      cur = idx;
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>

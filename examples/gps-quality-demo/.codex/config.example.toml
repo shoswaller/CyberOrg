@@ -1,0 +1,16 @@
+# Copy to config.toml and replace /path/to/CyberOrg with the absolute repository path.
+# Use python3 or the full Python executable path if needed.
+[mcp_servers.cyber_org]
+command = 'python'
+args = [
+    '-B',
+    '/path/to/CyberOrg/server.py',
+    '--project', '/path/to/CyberOrg/examples/gps-quality-demo',
+    '--data-dir', '/path/to/CyberOrg/examples/gps-quality-demo/.cyber-org',
+]
+startup_timeout_sec = 30
+tool_timeout_sec = 120
+enabled_tools = [
+    'scan_project_skeleton', 'init_org_ledger', 'open_org_board',
+    'set_dept_status', 'append_dept_log', 'check_boundaries', 'reorg_dept',
+]

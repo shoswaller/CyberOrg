@@ -1,0 +1,31 @@
+# Local copies, release archives and machine-specific configuration
+/.local/
+*.7z
+.env
+.env.*
+!.env.example
+**/.codex/config.toml
+/examples/gps-quality-demo/.agents/skills/
+
+# Runtime data
+.cyber-org/
+projects_registry.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "CyberOrg"
+version = "1.2.0"
+description = "Zero-dependency MCP department architecture, boundary checker, and real-time org board for AI coding agents."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+cyber-org = "server:main"
+
+[tool.setuptools]
+py-modules = ["server"]

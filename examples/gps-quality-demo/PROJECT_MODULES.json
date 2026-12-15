@@ -1,0 +1,135 @@
+{
+  "version": 2,
+  "projectName": "GPS 采样质量报告",
+  "docsRoot": "docs",
+  "layers": [
+    {
+      "id": "control",
+      "name": "统筹与验收"
+    },
+    {
+      "id": "core",
+      "name": "数据处理"
+    },
+    {
+      "id": "output",
+      "name": "输出"
+    }
+  ],
+  "scanRoots": [
+    "gps_report",
+    "data",
+    "tests"
+  ],
+  "ignoreGlobs": [
+    "**/__pycache__/**",
+    "**/*.pyc",
+    "**/node_modules/**",
+    "**/.venv/**",
+    "**/dist/**"
+  ],
+  "departments": [
+    {
+      "id": "pmo",
+      "name": "项目总控",
+      "parent": "root",
+      "layer": "control",
+      "status": "idle",
+      "owner": "",
+      "summary": "确定接口、分工和验收要求，串行维护账本与交接资料。",
+      "docPath": "docs/departments/pmo.md",
+      "logPath": "docs/logs/pmo.md",
+      "exposes": [
+        "RFC 及验收记录"
+      ],
+      "consumes": [
+        "各部门测试结果"
+      ],
+      "files": [
+        "AGENTS.md",
+        "docs/rfcs/**"
+      ]
+    },
+    {
+      "id": "ingest",
+      "name": "数据读取",
+      "parent": "root",
+      "layer": "core",
+      "status": "idle",
+      "owner": "",
+      "summary": "读取 CSV，检查表头，保留每个样本的原始字段。",
+      "docPath": "docs/departments/ingest.md",
+      "logPath": "docs/logs/ingest.md",
+      "exposes": [
+        "read_rows(path) → 可迭代字典行"
+      ],
+      "consumes": [],
+      "files": [
+        "gps_report/reader.py"
+      ]
+    },
+    {
+      "id": "quality",
+      "name": "质量判定",
+      "parent": "root",
+      "layer": "core",
+      "status": "idle",
+      "owner": "",
+      "summary": "按样本分类，统计数量和良好样本占比。",
+      "docPath": "docs/departments/quality.md",
+      "logPath": "docs/logs/quality.md",
+      "exposes": [
+        "classify(row)",
+        "summarize(rows) → dict"
+      ],
+      "consumes": [
+        "CSV 行结构"
+      ],
+      "files": [
+        "gps_report/quality.py"
+      ]
+    },
+    {
+      "id": "cli",
+      "name": "命令行报告",
+      "parent": "root",
+      "layer": "output",
+      "status": "idle",
+      "owner": "",
+      "summary": "提供命令行入口、文本和 JSON 输出、异常退出码。",
+      "docPath": "docs/departments/cli.md",
+      "logPath": "docs/logs/cli.md",
+      "exposes": [
+        "python -m gps_report"
+      ],
+      "consumes": [
+        "ingest.read_rows",
+        "quality.summarize"
+      ],
+      "files": [
+        "gps_report/__main__.py"
+      ]
+    },
+    {
+      "id": "qa",
+      "name": "测试验收",
+      "parent": "root",
+      "layer": "control",
+      "status": "idle",
+      "owner": "",
+      "summary": "维护合成样本及单元、集成测试。",
+      "docPath": "docs/departments/qa.md",
+      "logPath": "docs/logs/qa.md",
+      "exposes": [
+        "unittest 验收结果"
+      ],
+      "consumes": [
+        "第一版 RFC 和三个模块接口"
+      ],
+      "files": [
+        "tests/test_report.py",
+        "data/track.csv"
+      ]
+    }
+  ]
+}

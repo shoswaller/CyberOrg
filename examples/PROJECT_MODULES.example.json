@@ -1,0 +1,65 @@
+{
+  "version": 2,
+  "projectName": "Sample SaaS App",
+  "docsRoot": "docs",
+  "layers": [
+    { "id": "control", "name": "Control & QA" },
+    { "id": "platform", "name": "Shared Platform / Infra" },
+    { "id": "business", "name": "Vertical Feature Teams" }
+  ],
+  "scanRoots": [
+    "backend/app",
+    "frontend/src"
+  ],
+  "ignoreGlobs": [
+    "**/__pycache__/**",
+    "**/*.pyc",
+    "**/node_modules/**",
+    "**/.venv/**",
+    "**/dist/**"
+  ],
+  "departments": [
+    {
+      "id": "pmo",
+      "name": "Architecture & PMO",
+      "parent": "root",
+      "layer": "control",
+      "status": "idle",
+      "owner": "",
+      "summary": "Triages requests, writes 1-page RFC contracts, and dispatches cross-department work without editing business code.",
+      "docPath": "docs/departments/pmo.md",
+      "logPath": "docs/logs/pmo.md",
+      "exposes": ["Cross-department RFC contracts (docs/rfcs/*.md)"],
+      "consumes": ["Department boundary cards"],
+      "files": ["AGENTS.md", "docs/rfcs/**"]
+    },
+    {
+      "id": "storage",
+      "name": "Data & Storage Platform",
+      "parent": "root",
+      "layer": "platform",
+      "status": "idle",
+      "owner": "",
+      "summary": "Database schema, migrations, and file storage abstractions.",
+      "docPath": "docs/departments/storage.md",
+      "logPath": "docs/logs/storage.md",
+      "exposes": ["ORM Models", "DB Session"],
+      "consumes": [],
+      "files": ["backend/app/db.py", "backend/app/models.py"]
+    },
+    {
+      "id": "billing",
+      "name": "Billing Feature Dept",
+      "parent": "root",
+      "layer": "business",
+      "status": "idle",
+      "owner": "",
+      "summary": "Subscriptions, invoices, and checkout flows.",
+      "docPath": "docs/departments/billing.md",
+      "logPath": "docs/logs/billing.md",
+      "exposes": ["Billing API endpoints"],
+      "consumes": ["Data & Storage Platform"],
+      "files": ["backend/app/routers/billing.py", "frontend/src/pages/BillingPage.tsx"]
+    }
+  ]
+}

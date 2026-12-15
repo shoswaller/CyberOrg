@@ -1,0 +1,12 @@
+{
+  "name": "CyberOrg",
+  "displayName": "CyberOrg",
+  "version": "1.2.0",
+  "description": "Zero-dependency MCP department architecture engine: bootstrap project org trees, isolate single-department dev context, enforce file-ownership boundaries, and render a real-time org board.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "用 org-bootstrap 扫描当前项目并规划部门架构",
+    "打开 CyberOrg 部门看板并检查文件边界健康度",
+    "按 dept-dev 开发指定部门的新需求"
+  ]
+}
