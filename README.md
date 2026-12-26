@@ -4,6 +4,18 @@
 
 **CyberOrg** 用一份 JSON 账本和一组 Markdown 文档记录代码归属、接口约定和开发经验。Python 服务提供 MCP 工具与本地看板，AI 编程客户端负责调度 Agent、修改代码和运行测试。运行时仅需 Python 3.10 及以上版本的标准库。
 
+## 一句话安装
+
+打开 WorkBuddy、豆包工作、Codex 或 Claude Code 的本地会话，复制下面这句话发给助手。
+
+~~~text
+请为我安装 CyberOrg，按照 https://raw.githubusercontent.com/shoswaller/CyberOrg/main/install.md 操作，只配置当前客户端，完成后帮我验证连接。
+~~~
+
+助手需要能访问 GitHub、运行本机程序并保存配置。遇到授权提示时，请核对应用和路径后确认。**豆包工作还需要在客户端中添加连接器并导入技能**，安装器会准备好可复制的参数和技能文件。安装不会为你的业务项目创建账本。
+
+查看 [安装说明](install.md)、[四端连接指南](docs/clients.md) 和 [v1.3.0 实测记录](docs/validation-v1.3.0.md)。需要维护时，可以把 [升级与修复](upgrade.md) 或 [安全卸载](uninstall.md) 链接发给助手。
+
 ## 先看一个能运行的项目
 
 在仓库根目录启动示例看板，浏览器访问 [本地看板](http://127.0.0.1:8765)。按 Ctrl+C 停止服务。
@@ -66,7 +78,9 @@ python server.py --web --project examples/gps-quality-demo --data-dir examples/g
 
 ---
 
-## 快速安装
+## 手动安装（可选）
+
+如果已用一句话安装，请跳过下面的配置，避免重复注册服务和技能。
 
 ### 1. Antigravity（原生插件 + 侧边栏实时看板）
 

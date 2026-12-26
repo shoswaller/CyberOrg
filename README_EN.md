@@ -4,6 +4,18 @@ English | [简体中文](./README.md)
 
 **CyberOrg** is a **zero-dependency (Python 3.10+ stdlib only)** MCP server, MCP App, and local web board that organizes your codebase into context-isolated "departments" for AI coding agents (**Antigravity**, **Claude Code**, **Cursor**, **Codex**, **Gemini CLI**, etc.).
 
+## Install with one prompt
+
+Paste this into a local session of WorkBuddy, Doubao Work, Codex, or Claude Code.
+
+~~~text
+Please install CyberOrg using https://raw.githubusercontent.com/shoswaller/CyberOrg/main/install.md for the current client only, then verify the connection.
+~~~
+
+Your assistant needs access to GitHub and permission to run local commands and save settings. Review any permission prompts. **Doubao Work requires a final connector setup and skill import in the app.** The installer prepares the required fields and files. Installation leaves your project ledger untouched.
+
+See the [installation instructions](install.md) and [client setup and verification guide](docs/clients.md) in Chinese.
+
 ## Why CyberOrg?
 
 When scaling AI-assisted development, three problems appear fast:
@@ -41,7 +53,9 @@ Open the [local board](http://127.0.0.1:8765) and stop it with Ctrl+C. Keep it o
 - **Cross-agent rules**: `init_org_ledger` generates `.agents/rules/project-architecture.md` and universal `AGENTS.md`.
 - **4 built-in SOP skills**: `org-bootstrap`, `dept-dev`, `pmo-dispatch`, `org-reorg`.
 
-## Quick Start
+## Manual setup (optional)
+
+Skip this section if you already installed CyberOrg with the prompt above to avoid duplicate services or skills.
 
 ### Antigravity (Native Plugin)
 
