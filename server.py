@@ -17,6 +17,7 @@ import http.server
 import json
 import os
 import shutil
+import socketserver
 import subprocess
 import sys
 from pathlib import Path
@@ -1148,6 +1149,13 @@ def run_stdio_server() -> None:
         handle_request(req)
 
 
+class BoardServer(http.server.ThreadingHTTPServer):
+    def server_bind(self) -> None:
+        """Use the bound address directly, so offline startup never waits for reverse DNS."""
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def run_web_server(host: str, port: int) -> None:
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -1189,7 +1197,7 @@ def run_web_server(host: str, port: int) -> None:
             except Exception as exc:
                 self._send_json(400, {"isError": True, "error": str(exc)})
 
-    httpd = http.server.ThreadingHTTPServer((host, port), Handler)
+    httpd = BoardServer((host, port), Handler)
     print(f"CyberOrg Web Board running at http://{host}:{httpd.server_port}", flush=True)
     try:
         httpd.serve_forever()

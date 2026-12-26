@@ -11,7 +11,7 @@
 
 ## 复现
 
-在仓库根目录运行 `python -B -m unittest discover -s tests -v`，然后在 `examples/gps-quality-demo` 运行同一命令。Windows Python 3.13 实测分别通过 43 项和 8 项。检查覆盖同名冲突、保留已有设置、重复安装、升级、修复、卸载、校验失败、目录并发修改、损坏记录及自检失败回滚。
+在仓库根目录运行 `python -B -m unittest discover -s tests -v`，然后在 `examples/gps-quality-demo` 运行同一命令。Windows Python 3.13 实测分别通过 44 项和 8 项。检查覆盖同名冲突、保留已有设置、重复安装、升级、修复、卸载、校验失败、目录并发修改、损坏记录、自检失败回滚和无 DNS 环境的看板启动。
 
 在独立目录测试某个客户端时，可使用以下命令。替换客户端标识即可检查其他三个目标。此处的 `--home` 只供隔离测试使用，不会将服务注册到真实用户目录。
 

@@ -12,6 +12,7 @@ import threading
 import unittest
 import urllib.request
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SERVER_PY = REPO_ROOT / "server.py"
@@ -131,6 +132,16 @@ class CyberOrgTests(unittest.TestCase):
                 env_extra,
             )
             self.assertFalse(res4[0]["result"]["structuredContent"]["changed"])
+
+    def test_board_starts_without_dns(self) -> None:
+        import http.server
+
+        from server import BoardServer
+
+        with patch("socket.getfqdn", side_effect=AssertionError("unexpected DNS request")):
+            with BoardServer(("127.0.0.1", 0), http.server.BaseHTTPRequestHandler) as board:
+                self.assertEqual(board.server_name, "127.0.0.1")
+                self.assertGreater(board.server_port, 0)
 
     def test_web_mode_http_api(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
