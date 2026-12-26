@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 import os
+import queue
 import subprocess
 import sys
 import tempfile
 import threading
-import time
 import unittest
 import urllib.request
 from pathlib import Path
@@ -137,7 +137,7 @@ class CyberOrgTests(unittest.TestCase):
             data_dir = Path(tmp) / "data"
             env = dict(os.environ, CYBER_ORG_DATA_DIR=str(data_dir))
             proc = subprocess.Popen(
-                [sys.executable, str(SERVER_PY), "--web", "--host", "127.0.0.1", "--port", "18765"],
+                [sys.executable, str(SERVER_PY), "--web", "--host", "127.0.0.1", "--port", "0"],
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
@@ -145,29 +145,29 @@ class CyberOrgTests(unittest.TestCase):
                 env=env,
             )
             try:
-                # Wait briefly for server to start
-                for _ in range(20):
-                    try:
-                        with urllib.request.urlopen("http://127.0.0.1:18765/healthz", timeout=1) as resp:
-                            health = json.loads(resp.read().decode("utf-8"))
-                            if health.get("ok"):
-                                break
-                    except Exception:
-                        time.sleep(0.15)
-                else:
-                    self.fail("Web server did not start in time")
-
-                with urllib.request.urlopen("http://127.0.0.1:18765/", timeout=2) as resp:
+                ready: queue.Queue[str] = queue.Queue()
+                assert proc.stdout is not None
+                stream = proc.stdout
+                threading.Thread(target=lambda: ready.put(stream.readline()), daemon=True).start()
+                line = ready.get(timeout=30).strip()
+                if not line:
+                    self.fail(f"Web server exited before startup: {proc.communicate(timeout=5)[1]}")
+                url = line.split()[-1]
+                self.assertRegex(url, r"^http://127\.0\.0\.1:[1-9][0-9]*$")
+                local = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+                with local.open(url + "/healthz", timeout=10) as resp:
+                    self.assertTrue(json.load(resp)["ok"])
+                with local.open(url + "/", timeout=10) as resp:
                     html = resp.read().decode("utf-8")
                     self.assertIn("CyberOrg", html)
 
                 req = urllib.request.Request(
-                    "http://127.0.0.1:18765/api/tool",
+                    url + "/api/tool",
                     data=json.dumps({"name": "app_get_board_state", "arguments": {}}).encode("utf-8"),
                     headers={"Content-Type": "application/json"},
                     method="POST",
                 )
-                with urllib.request.urlopen(req, timeout=2) as resp:
+                with local.open(req, timeout=10) as resp:
                     body = json.loads(resp.read().decode("utf-8"))
                     self.assertTrue(body["structuredContent"]["emptyRegistry"])
             finally:

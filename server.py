@@ -1190,7 +1190,7 @@ def run_web_server(host: str, port: int) -> None:
                 self._send_json(400, {"isError": True, "error": str(exc)})
 
     httpd = http.server.ThreadingHTTPServer((host, port), Handler)
-    print(f"CyberOrg Web Board running at http://{host}:{port}", flush=True)
+    print(f"CyberOrg Web Board running at http://{host}:{httpd.server_port}", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
