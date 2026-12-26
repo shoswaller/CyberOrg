@@ -24,7 +24,7 @@ from typing import Any
 
 PLUGIN_ROOT = Path(__file__).resolve().parent
 APP_URI = "ui://cyber-org/board.html"
-SERVER_VERSION = "1.2.0"
+SERVER_VERSION = "1.3.0"
 
 # Runtime configuration (set in main() from CLI args / env vars)
 DATA_DIR: Path = Path(

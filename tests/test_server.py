@@ -172,7 +172,7 @@ class CyberOrgTests(unittest.TestCase):
                     self.assertTrue(body["structuredContent"]["emptyRegistry"])
             finally:
                 proc.terminate()
-                proc.wait(timeout=5)
+                proc.communicate(timeout=5)
 
 
 if __name__ == "__main__":
