@@ -1,30 +1,34 @@
 ---
 name: pmo-dispatch
 description: >-
-  Cross-department PMO triage, RFC contract planning, and multi-agent dispatch
-  SOP. Use when evaluating whether a request needs single-dept dev, lightweight
-  subagents, or full multi-department parallel execution.
+  仅用于已启用 CyberOrg 的项目，按部门拆解需求、约定交付和验收，例如“让调研、预算和文档组一起完成方案”。
+  Coordinate project departments and parallel agents only for CyberOrg work with PROJECT_MODULES.json. Skip ordinary planning.
 ---
 
-# Triage & Cross-Department Dispatch SOP (pmo-dispatch)
+# CyberOrg 跨部门协作 · Coordinate a project
 
-## Step 1: 3-Tier Triage
-Check `PROJECT_MODULES.json` and classify the request before spawning any subagents:
-- **Green (Single Dept)**: 1 department, no shared schema/API changes → run `dept-dev` directly in place.
-- **Yellow (2 Depts, Lightweight)**: 2 departments with clear handoff → use lightweight subagents or sequential execution.
-- **Red (Full Multi-Dept / Parallel)**: >=3 departments, or shared database/protocol changes + parallel frontend/backend work → run full RFC + parallel dispatch below.
+可直接说「用 CyberOrg 让调研组整理资料，写作组出报告，审核组核对数字」。先列出分工和验收方法，得到同意后再启动临时成员。若只能由一个助手按顺序工作，请提前说清楚。验收后列出临时成员，等用户确认再结束协作。
 
-## Step 2: Contract-First RFC (Do Not Edit Business Code Here)
-1. Read `PROJECT_MODULES.json`, project rules, and only the involved departments' boundary cards.
-2. If new shared files or ownership shifts are introduced, declare their new owning department explicitly in the RFC.
-3. Write a 1-page contract at `<docsRoot>/rfcs/YYYYMMDD-<slug>.md` (goal, schema/API contracts, staged per-department tickets).
+Use the user's language. 用日常用语讲清每个人负责什么，哪些任务需要先完成，最后交付哪些文件。Pass the selected project's absolute `projectPath` on every CyberOrg call. If the ledger or necessary tools are missing, name the gap, offer a plan and stop before dispatch or writes. Never auto-initialize.
 
-## Step 3: Approval-Gated Parallel Dispatch (1 Specialist per Dept + 1 QA)
-**Rule: Always present the proposed specialist roster and wait for explicit user approval before spawning parallel workers.**
-- **Antigravity**: After user approval (and `/swarm` enabled), spawn 1 specialist per involved dept + 1 `@qa` via `swarm(action="add")` (using `workspace: "share"` for concurrent editors), and update statuses with `set_dept_status(working)`.
-- **Claude Code / Other MCP Agents**: Spawn scoped subagents (or guide the user to run isolated sessions) where each worker reads only the RFC + its own department card/log + owned files.
+## 分工 · Choose the workflow
 
-## Step 4: QA Verification & Approval-Gated Teardown
-1. After `@qa` runs tests and `check_boundaries`, merge all isolated edits back to the main working tree.
-2. Confirm every involved department called `append_dept_log` and `set_dept_status(idle)`.
-3. **Before terminating temporary workers** (e.g., `swarm(action="kill")`), present the QA summary and termination list to the user for explicit approval.
+Read `PROJECT_MODULES.json`, project rules and the relevant department cards. Call `open_org_board` to verify the project, statuses and owners.
+
+- **Green** — One department, no shared agreement changes. Use `dept-dev`.
+- **Yellow** — Two departments, straightforward handoff. Work sequentially or use approved lightweight subagents.
+- **Red** — Three or more departments, or a shared format, API, protocol or database change. Draft a one-page agreement (RFC) with goals, inputs, outputs, staged assignments, owners for new files and acceptance criteria. For example, agree which spreadsheet columns the report will use before either team edits files.
+- For a plan-only request, present the plan in chat and stop. For approved project documentation, save the agreement at `<docsRoot>/rfcs/YYYYMMDD-<slug>.md`. Keep business files unchanged during planning.
+
+## 执行 · Coordinate workers
+
+1. Show the proposed roster, including responsibility for quality checks. **Obtain explicit approval before starting temporary workers** unless already granted for this roster. Use one specialist per involved department and a reviewer for full parallel work.
+2. Use available host capabilities such as scoped subagents, a WorkBuddy expert team or 豆包工作 partners. On Antigravity use `swarm(action="add")` only when available and authorized. If parallel execution is unavailable, label the fallback “单个助手按顺序执行” (sequential work by one assistant). If the user requires real parallel workers, report the limitation instead of simulating them.
+3. Give each worker the agreement, its own card, five recent log entries and owned files. Respect dependencies and assign each output once. The coordinator alone updates the shared ledger and logs, one call at a time. Set `set_dept_status` with `deptId`, `status="working"` and `owner`. Leave `summary` unchanged. Status is not a file lock.
+
+## 验收与交接 · Review and hand off
+
+- Review actual changes against assignments. Integrate approved isolated outputs and check the combined result against the agreement. Run relevant tests or inspect the final documents. Return failures to their owners for correction.
+- Run global `check_boundaries`. Verify `scannedCount`, `missingPaths`, `missingDocs`, `unmapped` and `conflicts`. A per-department Git check in a shared workspace cannot identify who made each edit.
+- For each participating department, call `append_dept_log` with `deptId`, `changes`, `pitfall` and actual `verified` results, including skipped checks. Use `set_dept_status` to mark completed work `idle` with `owner=""`, or unresolved work `blocked`.
+- Present deliverables, evidence, open issues and the list of temporary workers to close. **Obtain explicit approval before closing temporary workers**, including `swarm(action="kill")` where supported.
